@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>إدارة أسعار الصرف وأجور الحوالات</title>
+  <style>
+    :root {
+      --bg:#0f172a; --panel:#111827; --muted:#6b7280; --text:#f9fafb;
+      --accent:#22c55e; --accent2:#06b6d4; --danger:#ef4444; --border:#1f2937;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:"Cairo",system-ui,Segoe UI,Roboto,Arial,sans-serif; }
+    header { padding:16px 20px; border-bottom:1px solid var(--border); background:linear-gradient(90deg,#0f172a,#0b1a33); position:sticky; top:0; z-index:10; }
+    header h1 { margin:0; font-size:20px; font-weight:700; }
+    header small { color:var(--muted); display:block; margin-top:4px; }
+    .container { max-width:1200px; margin:20px auto; padding:0 16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:0 6px 18px rgba(0,0,0,0.25); }
+    .card h2 { margin:0 0 10px; font-size:18px; }
+    .sub { color:var(--muted); font-size:13px; margin-bottom:10px; }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-bottom:10px; }
+    label { font-size:13px; color:#9ca3af; display:block; margin-bottom:6px; }
+    input, select, textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1324; color:var(--text); outline:none; }
+    input::placeholder { color:#94a3b8; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    button { padding:10px 12px; border:none; border-radius:10px; cursor:pointer; font-weight:600; }
+    .btn-primary { background:var(--accent); color:#062a17; }
+    .btn-secondary { background:var(--accent2); color:#042127; }
+    .btn-danger { background:var(--danger); color:#2b0b0b; }
+    .btn-outline { background:transparent; color:var(--text); border:1px solid var(--border); }
+    .table-wrap { border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; background:#0b1324; }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:right; font-size:14px; }
+    th { background:#0c1b33; color:#cbd5e1; position:sticky; top:0; }
+    tr:hover td { background:#0d1e3a; }
+    .pill { display:inline-flex; align-items:center; gap:8px; background:#0c1b33; color:#cbd5e1; border:1px solid var(--border); padding:8px 12px; border-radius:999px; font-size:13px; }
+    .search-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .footer { color:var(--muted); font-size:12px; text-align:center; padding:16px 0 28px; }
+    .notice { font-size:12px; color:#93c5fd; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>لوحة الإدارة</h1>
+    <small>إضافة وتعديل أسعار الصرف، أجور الحوالات، وأسعار العملات — مع حفظ تلقائي وزمن حقيقي</small>
+  </header>
+
+  <div class="container">
+    <!-- أسعار الصرف للمحافظات -->
+    <div class="card">
+      <h2>أسعار الصرف للمحافظات</h2>
+      <p class="sub">أدخل المحافظة وسعر الشراء والمبيع. التاريخ يُحفظ تلقائياً لحظة الضغط على «حفظ / تحديث».</p>
+      <div class="row">
+        <div><label>المحافظة</label><input id="exch-gov" placeholder="مثال: دمشق"></div>
+        <div><label>سعر الشراء (ل.س)</label><input id="exch-buy" type="number" min="0" step="0.01" placeholder="14800"></div>
+        <div><label>سعر المبيع (ل.س)</label><input id="exch-sell" type="number" min="0" step="0.01" placeholder="14950"></div>
+        <div><label>ملاحظة (اختياري)</label><input id="exch-note" placeholder="مثال: تحديث صباحي"></div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="save-exch">حفظ / تحديث</button>
+        <button class="btn-outline" id="clear-exch">تفريغ الحقول</button>
+        <span class="notice">يحفظ محلياً ويظهر فوراً في الجدول.</span>
+      </div>
+
+      <div class="search-row">
+        <span class="pill"><span>بحث:</span><input id="exch-search" placeholder="اكتب اسم المحافظة..." style="width:180px;background:transparent;border:none;color:#cbd5e1;"></span>
+        <span class="pill"><span>ترتيب:</span>
+          <select id="exch-sort">
+            <option value="governorate">المحافظة</option>
+            <option value="buy">الشراء</option>
+            <option value="sell">المبيع</option>
+            <option value="updated">آخر تحديث</option>
+          </select>
+        </span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="exch-table">
+          <thead><tr>
+            <th>المحافظة</th><th>الشراء</th><th>المبيع</th><th>الفارق</th><th>آخر تحديث</th><th>ملاحظة</th><th>إجراءات</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- أجور الحوالات -->
+    <div class="card">
+      <h2>أجور الحوالات</h2>
+      <p class="sub">حدد المكان/الشركة والأجرة. التاريخ يُحفظ تلقائياً لحظة الحفظ.</p>
+      <div class="row">
+        <div><label>المكان / الشركة</label><input id="fee-place" placeholder="مثال: حلب - شركة XYZ"></div>
+        <div><label>الأجرة (ل.س)</label><input id="fee-amount" type="number" min="0" step="1" placeholder="30000"></div>
+        <div><label>حد المبلغ (اختياري)</label><input id="fee-limit" placeholder="مثال: حتى 1,000,000"></div>
+        <div><label>ملاحظة</label><input id="fee-note" placeholder="مثال: نفس اليوم"></div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="save-fee">حفظ / تحديث</button>
+        <button class="btn-outline" id="clear-fee">تفريغ الحقول</button>
+      </div>
+
+      <div class="search-row">
+        <span class="pill"><span>بحث:</span><input id="fee-search" placeholder="اكتب المكان أو الشركة..." style="width:200px;background:transparent;border:none;color:#cbd5e1;"></span>
+        <span class="pill"><span>ترتيب:</span>
+          <select id="fee-sort">
+            <option value="place">المكان/الشركة</option>
+            <option value="amount">الأجرة</option>
+            <option value="updated">آخر تحديث</option>
+          </select>
+        </span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="fee-table">
+          <thead><tr>
+            <th>المكان / الشركة</th><th>الأجرة</th><th>حد المبلغ</th><th>آخر تحديث</th><th>ملاحظة</th><th>إجراءات</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- أسعار العملات الأجنبية مقابل الليرة السورية -->
+    <div class="card">
+      <h2>أسعار العملات الأجنبية مقابل الليرة السورية</h2>
+      <p class="sub">أدخل السعر لكل عملة، وسيُحفظ مع وقت حقيقي تلقائياً.</p>
+      <div class="row">
+        <div><label>دولار أمريكي (USD)</label><input id="cur-usd" type="number" min="0" step="0.01"></div>
+        <div><label>يورو (EUR)</label><input id="cur-eur" type="number" min="0" step="0.01"></div>
+        <div><label>دينار أردني (JOD)</label><input id="cur-jod" type="number" min="0" step="0.01"></div>
+        <div><label>ريال سعودي (SAR)</label><input id="cur-sar" type="number" min="0" step="0.01"></div>
+        <div><label>ريال قطري (QAR)</label><input id="cur-qar" type="number" min="0" step="0.01"></div>
+        <div><label>درهم إماراتي (AED)</label><input id="cur-aed" type="number" min="0" step="0.01"></div>
+        <div><label>ليرة تركية (TRY)</label><input id="cur-try" type="number" min="0" step="0.01"></div>
+        <div><label>باوند بريطاني (GBP)</label><input id="cur-gbp" type="number" min="0" step="0.01"></div>
+        <div><label>دولار أسترالي (AUD)</label><input id="cur-aud" type="number" min="0" step="0.01"></div>
+        <div><label>دولار كندي (CAD)</label><input id="cur-cad" type="number" min="0" step="0.01"></div>
+        <div><label>كرونة (SEK/NOK/DKK)</label><input id="cur-krn" type="number" min="0" step="0.01" placeholder="اكتب قيمة الكرونة الأهم عندك"></div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="save-currencies">حفظ العملات</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="cur-table">
+          <thead><tr>
+            <th>العملة</th><th>السعر</th><th>آخر تحديث</th><th>إجراءات</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- تصدير/استيراد -->
+    <div class="card">
+      <h2>النسخ الاحتياطي والنشر</h2>
+      <p class="sub">تصدير لملف data.json للنشر في صفحة العرض، أو الاستيراد من نسخة سابقة.</p>
+      <div class="row">
+        <div>
+          <label>تصدير كـ JSON</label>
+          <textarea id="export-area" rows="8" readonly></textarea>
+        </div>
+        <div>
+          <label>استيراد JSON</label>
+          <textarea id="import-area" rows="8" placeholder='ألصق هنا بيانات JSON بالصيغة نفسها'></textarea>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" id="do-export">تصدير وتنزيل data.json</button>
+        <button class="btn-primary" id="do-import">استيراد</button>
+        <button class="btn-danger" id="wipe-data">حذف كل البيانات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer container">
+    <div>يتم حفظ البيانات في LocalStorage على جهازك. للتنشر للمستخدمين، استخدم «تصدير» ثم ضع data.json بجانب صفحة العرض viewer.html.</div>
+  </div>
+
+  <script>
+    // مفاتيح التخزين المحلي
+    const KEY_EXCHANGES = 'sx_exchanges_v2';
+    const KEY_FEES = 'sx_fees_v2';
+    const KEY_CURRENCIES = 'sx_currencies_v2';
+
+    // الحالة
+    let exchanges = load(KEY_EXCHANGES, []);
+    let fees = load(KEY_FEES, []);
+    let currencies = load(KEY_CURRENCIES, {}); // { code: { name, value, updated } }
+
+    // أدوات
+    function load(key, fallback){ try{ const raw=localStorage.getItem(key); return raw? JSON.parse(raw): fallback; }catch{ return fallback; } }
+    function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+    function nowISO(){ return new Date().toISOString(); }
+    function fmtNumber(n){ if (n==null||n==='') return ''; return Number(n).toLocaleString('ar-EG'); }
+    function fmtDate(iso){ if (!iso) return ''; const d=new Date(iso); return d.toLocaleString('ar-SY',{dateStyle:'medium', timeStyle:'short'}); }
+    function cleanText(s){ return String(s||'').trim(); }
+    function escapeQuotes(s){ return String(s).replace(/'/g,"\\'"); }
+
+    // عناصر DOM
+    const exchGovEl = document.getElementById('exch-gov');
+    const exchBuyEl = document.getElementById('exch-buy');
+    const exchSellEl = document.getElementById('exch-sell');
+    const exchNoteEl = document.getElementById('exch-note');
+    const exchSearchEl = document.getElementById('exch-search');
+    const exchSortEl = document.getElementById('exch-sort');
+    const exchTableBody = document.querySelector('#exch-table tbody');
+
+    const feePlaceEl = document.getElementById('fee-place');
+    const feeAmountEl = document.getElementById('fee-amount');
+    const feeLimitEl = document.getElementById('fee-limit');
+    const feeNoteEl = document.getElementById('fee-note');
+    const feeSearchEl = document.getElementById('fee-search');
+    const feeSortEl = document.getElementById('fee-sort');
+    const feeTableBody = document.querySelector('#fee-table tbody');
+
+    const curInputs = {
+      usd: document.getElementById('cur-usd'),
+      eur: document.getElementById('cur-eur'),
+      jod: document.getElementById('cur-jod'),
+      sar: document.getElementById('cur-sar'),
+      qar: document.getElementById('cur-qar'),
+      aed: document.getElementById('cur-aed'),
+      try: document.getElementById('cur-try'),
+      gbp: document.getElementById('cur-gbp'),
+      aud: document.getElementById('cur-aud'),
+      cad: document.getElementById('cur-cad'),
+      krn: document.getElementById('cur-krn'),
+    };
+    const curTableBody = document.querySelector('#cur-table tbody');
+
+    // حفظ/تعديل أسعار الصرف
+    document.getElementById('save-exch').addEventListener('click', ()=>{
+      const gov = cleanText(exchGovEl.value);
+      const buy = Number(exchBuyEl.value);
+      const sell = Number(exchSellEl.value);
+      const note = cleanText(exchNoteEl.value);
+      if (!gov){ alert('الرجاء إدخال اسم المحافظة'); return; }
+      if (!(buy>=0) || !(sell>=0)){ alert('الرجاء إدخال أسعار صحيحة'); return; }
+
+      const ts = nowISO();
+      const idx = exchanges.findIndex(x=>x.governorate===gov);
+      const item = { governorate: gov, buy, sell, note, updated: ts };
+      if (idx>=0) exchanges[idx] = item; else exchanges.push(item);
+      save(KEY_EXCHANGES, exchanges);
+      renderExchanges();
+      clearExchForm();
+    });
+
+    document.getElementById('clear-exch').addEventListener('click', clearExchForm);
+    function clearExchForm(){ exchGovEl.value=''; exchBuyEl.value=''; exchSellEl.value=''; exchNoteEl.value=''; }
+
+    // حفظ/تعديل أجور الحوالات
+    document.getElementById('save-fee').addEventListener('click', ()=>{
+      const place = cleanText(feePlaceEl.value);
+      const amount = Number(feeAmountEl.value);
+      const limit = cleanText(feeLimitEl.value);
+      const note = cleanText(feeNoteEl.value);
+      if (!place){ alert('الرجاء إدخال المكان/الشركة'); return; }
+      if (!(amount>=0)){ alert('الرجاء إدخال أجرة صحيحة'); return; }
+
+      const ts = nowISO();
+      const idx = fees.findIndex(x=>x.place===place);
+      const item = { place, amount, limit, note, updated: ts };
+      if (idx>=0) fees[idx] = item; else fees.push(item);
+      save(KEY_FEES, fees);
+      renderFees();
+      clearFeeForm();
+    });
+
+    document.getElementById('clear-fee').addEventListener('click', clearFeeForm);
+    function clearFeeForm(){ feePlaceEl.value=''; feeAmountEl.value=''; feeLimitEl.value=''; feeNoteEl.value=''; }
+
+    // حفظ العملات
+    document.getElementById('save-currencies').addEventListener('click', ()=>{
+      const ts = nowISO();
+      const defs = {
+        usd: { name:'دولار أمريكي (USD)' },
+        eur: { name:'يورو (EUR)' },
+        jod: { name:'دينار أردني (JOD)' },
+        sar: { name:'ريال سعودي (SAR)' },
+        qar: { name:'ريال قطري (QAR)' },
+        aed: { name:'درهم إماراتي (AED)' },
+        try: { name:'ليرة تركية (TRY)' },
+        gbp: { name:'باوند بريطاني (GBP)' },
+        aud: { name:'دولار أسترالي (AUD)' },
+        cad: { name:'دولار كندي (CAD)' },
+        krn: { name:'كرونة (SEK/NOK/DKK)' },
+      };
+      Object.keys(defs).forEach(code=>{
+        const val = Number(curInputs[code].value);
+        if (!isNaN(val) && val>0){
+          currencies[code] = { code, name: defs[code].name, value: val, updated: ts };
+        }
+      });
+      save(KEY_CURRENCIES, currencies);
+      renderCurrencies();
+    });
+
+    // بحث وترتيب
+    exchSearchEl.addEventListener('input', renderExchanges);
+    exchSortEl.addEventListener('change', renderExchanges);
+    feeSearchEl.addEventListener('input', renderFees);
+    feeSortEl.addEventListener('change', renderFees);
+
+    // جداول
+    function renderExchanges(){
+      const q = cleanText(exchSearchEl.value).toLowerCase();
+      const sortBy = exchSortEl.value;
+      let rows = exchanges.filter(x=>x.governorate.toLowerCase().includes(q));
+      rows.sort((a,b)=>{
+        switch (sortBy){
+          case 'buy': return b.buy-a.buy;
+          case 'sell': return b.sell-a.sell;
+          case 'updated': return new Date(b.updated)-new Date(a.updated);
+          default: return a.governorate.localeCompare(b.governorate,'ar');
+        }
+      });
+      exchTableBody.innerHTML = rows.map(item=>{
+        const diff = item.sell - item.buy;
+        return `<tr>
+          <td>${item.governorate}</td>
+          <td>${fmtNumber(item.buy)}</td>
+          <td>${fmtNumber(item.sell)}</td>
+          <td>${fmtNumber(diff)}</td>
+          <td>${fmtDate(item.updated)}</td>
+          <td>${item.note||''}</td>
+          <td>
+            <button class="btn-outline" onclick="editExchange('${escapeQuotes(item.governorate)}')">تعديل</button>
+            <button class="btn-danger" onclick="deleteExchange('${escapeQuotes(item.governorate)}')">حذف</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderFees(){
+      const q = cleanText(feeSearchEl.value).toLowerCase();
+      const sortBy = feeSortEl.value;
+      let rows = fees.filter(x=>x.place.toLowerCase().includes(q));
+      rows.sort((a,b)=>{
+        switch (sortBy){
+          case 'amount': return b.amount-a.amount;
+          case 'updated': return new Date(b.updated)-new Date(a.updated);
+          default: return a.place.localeCompare(b.place,'ar');
+        }
+      });
+      feeTableBody.innerHTML = rows.map(item=>`
+        <tr>
+          <td>${item.place}</td>
+          <td>${fmtNumber(item.amount)}</td>
+          <td>${item.limit||''}</td>
+          <td>${fmtDate(item.updated)}</td>
+          <td>${item.note||''}</td>
+          <td>
+            <button class="btn-outline" onclick="editFee('${escapeQuotes(item.place)}')">تعديل</button>
+            <button class="btn-danger" onclick="deleteFee('${escapeQuotes(item.place)}')">حذف</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCurrencies(){
+      const list = Object.values(currencies).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      curTableBody.innerHTML = list.map(item=>`
+        <tr>
+          <td>${item.name}</td>
+          <td>${fmtNumber(item.value)}</td>
+          <td>${fmtDate(item.updated)}</td>
+          <td><button class="btn-danger" onclick="deleteCurrency('${item.code}')">حذف</button></td>
+        </tr>
+      `).join('');
+    }
+
+    // إجراءات التعديل/الحذف السريع
+    function editExchange(gov){
+      const item = exchanges.find(x=>x.governorate===gov); if (!item) return;
+      exchGovEl.value = item.governorate;
+      exchBuyEl.value = item.buy;
+      exchSellEl.value = item.sell;
+      exchNoteEl.value = item.note || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function deleteExchange(gov){
+      exchanges = exchanges.filter(x=>x.governorate!==gov);
+      save(KEY_EXCHANGES, exchanges);
+      renderExchanges();
+    }
+
+    function editFee(place){
+      const item = fees.find(x=>x.place===place); if (!item) return;
+      feePlaceEl.value = item.place;
+      feeAmountEl.value = item.amount;
+      feeLimitEl.value = item.limit || '';
+      feeNoteEl.value = item.note || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function deleteFee(place){
+      fees = fees.filter(x=>x.place!==place);
+      save(KEY_FEES, fees);
+      renderFees();
+    }
+
+    function deleteCurrency(code){
+      delete currencies[code];
+      save(KEY_CURRENCIES, currencies);
+      renderCurrencies();
+    }
+
+    // تصدير/استيراد/حذف
+    document.getElementById('do-export').addEventListener('click', ()=>{
+      const payload = { exchanges, fees, currencies };
+      const txt = JSON.stringify(payload, null, 2);
+      document.getElementById('export-area').value = txt;
+      const blob = new Blob([txt], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'data.json'; a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('do-import').addEventListener('click', ()=>{
+      const raw = document.getElementById('import-area').value;
+      if (!raw){ alert('ألصق بيانات JSON أولاً'); return; }
+      try{
+        const obj = JSON.parse(raw);
+        if (!Array.isArray(obj.exchanges) || !Array.isArray(obj.fees) || typeof obj.currencies!=='object'){
+          throw new Error('bad format');
+        }
+        exchanges = obj.exchanges;
+        fees = obj.fees;
+        currencies = obj.currencies;
+        save(KEY_EXCHANGES, exchanges);
+        save(KEY_FEES, fees);
+        save(KEY_CURRENCIES, currencies);
+        renderAll();
+        alert('تم الاستيراد بنجاح');
+      }catch(e){
+        alert('صيغة JSON غير صحيحة');
+      }
+    });
+
+    document.getElementById('wipe-data').addEventListener('click', ()=>{
+      if (!confirm('سيتم حذف كل البيانات المخزنة محلياً. تأكيد؟')) return;
+      exchanges = []; fees = []; currencies = {};
+      save(KEY_EXCHANGES, exchanges);
+      save(KEY_FEES, fees);
+      save(KEY_CURRENCIES, currencies);
+      renderAll();
+    });
+
+    function renderAll(){
+      renderExchanges();
+      renderFees();
+      renderCurrencies();
+    }
+    // تحميل أولي من LocalStorage
+    renderAll();
+
+    // تعريض الدوال لـ window حتى تشتغل من أزرار الجدول
+    window.editExchange = editExchange;
+    window.deleteExchange = deleteExchange;
+    window.editFee = editFee;
+    window.deleteFee = deleteFee;
+    window.deleteCurrency = deleteCurrency;
+  </script>
+</body>
+</html>

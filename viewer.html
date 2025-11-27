@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>عرض الأسعار وأجور الحوالات والعملات</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --muted:#6b7280; --text:#f9fafb; --border:#1f2937; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:"Cairo",system-ui,Segoe UI,Roboto,Arial,sans-serif; }
+    header { 
+      padding:16px 20px; 
+      border-bottom:1px solid var(--border); 
+      background:linear-gradient(90deg,#0f172a,#0b1a33); 
+      position:sticky; top:0; z-index:10;
+      text-align:center;
+    }
+    header h1 { margin:0; font-size:22px; font-weight:700; display:inline-block; vertical-align:middle; }
+    header img { height:124px; margin-left:10px; vertical-align:middle; border-radius:6px; }
+    .container { max-width:1200px; margin:20px auto; padding:0 16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; box-shadow:0 6px 18px rgba(0,0,0,0.25); }
+    .card h2 { margin:0 0 10px; font-size:18px; }
+    .pill { display:inline-flex; align-items:center; gap:8px; background:#0c1b33; color:#cbd5e1; border:1px solid var(--border); padding:8px 12px; border-radius:999px; font-size:13px; }
+    .search-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    .table-wrap { border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; background:#0b1324; }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:right; font-size:14px; }
+    th { background:#0c1b33; color:#cbd5e1; position:sticky; top:0; }
+    tr:hover td { background:#0d1e3a; }
+    body { user-select:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <!-- ضع رابط اللوغو يلي بدك ياه مكان الرابط تحت -->
+    <img src="https://www.zamzam-ex.com/wp-content/uploads/2020/04/logo-777.png">
+    <h1>عرض الأسعار وأجور الحوالات والعملات</h1>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>أسعار الصرف للمحافظات</h2>
+      <div class="search-row">
+        <span class="pill"><span>بحث:</span><input id="exch-search" placeholder="اكتب اسم المحافظة..." style="width:180px;background:transparent;border:none;color:#cbd5e1;"></span>
+        <span class="pill"><span>ترتيب:</span>
+          <select id="exch-sort">
+            <option value="governorate">المحافظة</option>
+            <option value="buy">الشراء</option>
+            <option value="sell">المبيع</option>
+            <option value="updated">آخر تحديث</option>
+          </select>
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table id="exch-table">
+          <thead><tr>
+            <th>المحافظة</th><th>الشراء</th><th>المبيع</th><th>الفارق</th><th>آخر تحديث</th><th>ملاحظة</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>أجور الحوالات</h2>
+      <div class="search-row">
+        <span class="pill"><span>بحث:</span><input id="fee-search" placeholder="اكتب المكان أو الشركة..." style="width:200px;background:transparent;border:none;color:#cbd5e1;"></span>
+        <span class="pill"><span>ترتيب:</span>
+          <select id="fee-sort">
+            <option value="place">المكان/الشركة</option>
+            <option value="amount">الأجرة</option>
+            <option value="updated">آخر تحديث</option>
+          </select>
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table id="fee-table">
+          <thead><tr>
+            <th>المكان / الشركة</th><th>الأجرة</th><th>حد المبلغ</th><th>آخر تحديث</th><th>ملاحظة</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>أسعار العملات الأجنبية</h2>
+      <div class="table-wrap">
+        <table id="cur-table">
+          <thead><tr>
+            <th>العملة</th><th>السعر</th><th>آخر تحديث</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>آخر تحديث شامل</h2>
+      <div id="last-updated" style="color:#93c5fd; font-size:13px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = { exchanges:[], fees:[], currencies:{} };
+
+    const exchBody = document.querySelector('#exch-table tbody');
+    const feeBody = document.querySelector('#fee-table tbody');
+    const curBody  = document.querySelector('#cur-table tbody');
+
+    const exchSearchEl = document.getElementById('exch-search');
+    const exchSortEl   = document.getElementById('exch-sort');
+    const feeSearchEl  = document.getElementById('fee-search');
+    const feeSortEl    = document.getElementById('fee-sort');
+    const lastUpdatedEl= document.getElementById('last-updated');
+
+    function fmtNumber(n){ if (n==null||n==='') return ''; return Number(n).toLocaleString('ar-EG'); }
+    function fmtDate(iso){ if (!iso) return ''; const d=new Date(iso); return d.toLocaleString('ar-SY',{dateStyle:'medium',timeStyle:'short'}); }
+    function cleanText(s){ return String(s||'').trim(); }
+
+    async function loadData(){
+      try{
+        const res = await fetch('data.json', { cache:'no-store' });
+        const json = await res.json();
+        state.exchanges = Array.isArray(json.exchanges)? json.exchanges: [];
+        state.fees      = Array.isArray(json.fees)? json.fees: [];
+        state.currencies= typeof json.currencies==='object'? json.currencies: {};
+      }catch(e){
+        try{
+          state.exchanges = JSON.parse(localStorage.getItem('sx_exchanges_v2')||'[]');
+          state.fees      = JSON.parse(localStorage.getItem('sx_fees_v2')||'[]');
+          state.currencies= JSON.parse(localStorage.getItem('sx_currencies_v2')||'{}');
+        }catch{}
+      }
+      renderAll();
+      updateLastUpdated();
+    }
+
+    function updateLastUpdated(){
+      const tsEx = state.exchanges.map(x=>x.updated).filter(Boolean).map(x=>new Date(x));
+      const tsFee= state.fees.map(x=>x.updated).filter(Boolean).map(x=>new Date(x));
+      const tsCur= Object.values(state.currencies).map(x=>x.updated).filter(Boolean).map(x=>new Date(x));
+      const all = tsEx.concat(tsFee, tsCur).sort((a,b)=>b-a);
+      lastUpdatedEl.textContent = all[0] ? ('آخر تحديث شامل: ' + fmtDate(all[0].toISOString())) : 'لا توجد بيانات منشورة بعد.';
+    }
+
+    function renderExchanges(){
+      const q = cleanText(exchSearchEl.value).toLowerCase();
+      const sortBy = exchSortEl.value;
+      let rows = state.exchanges.filter(x=>x.governorate.toLowerCase().includes(q));
+      rows.sort((a,b)=>{
+        switch (sortBy){
+          case 'buy': return b.buy-a.buy;
+          case 'sell': return b.sell-a.sell;
+          case 'updated': return new Date(b.updated)-new Date(a.updated);
+          default: return a.governorate.localeCompare(b.governorate,'ar');
+        }
+      });
+      exchBody.innerHTML = rows.map(item=>{
+        const diff=item.sell-item.buy;
+        return `<tr>
+          <td>${item.governorate}</td>
+          <td>${fmtNumber(item.buy)}</td>
+          <td>${fmtNumber(item.sell)}</td>
+          <td>${fmtNumber(diff)}</td>
+          <td>${fmtDate(item.updated)}</td>
+          <td>${item.note||''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderFees(){
+      const q = cleanText(feeSearchEl.value).toLowerCase();
+      const sortBy = feeSortEl.value;
+      let rows = state.fees.filter(x=>x.place.toLowerCase().includes(q));
+      rows.sort((a,b)=>{
+        switch (sortBy){
+          case 'amount': return b.amount-a.amount;
+          case 'updated': return new Date(b.updated)-new Date(a.updated);
+          default: return a.place.localeCompare(b.place,'ar');
+        }
+      });
+      feeBody.innerHTML = rows.map(item=>`
+        <tr>
+          <td>${item.place}</td>
+          <td>${fmtNumber(item.amount)}</td>
+          <td>${item.limit||''}</td>
+          <td>${fmtDate(item.updated)}</td>
+          <td>${item.note||''}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCurrencies(){
+      const list = Object.values(state.currencies).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      curBody.innerHTML = list.map(item=>`
+        <tr>
+          <td>${item.name}</td>
+          <td>${fmtNumber(item.value)}</td>
+          <td>${fmtDate(item.updated)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll(){ 
+      renderExchanges(); 
+      renderFees(); 
+      renderCurrencies(); 
+    }
+
+    exchSearchEl.addEventListener('input', renderExchanges);
+    exchSortEl.addEventListener('change', renderExchanges);
+    feeSearchEl.addEventListener('input', renderFees);
+    feeSortEl.addEventListener('change', renderFees);
+
+    loadData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "exchanges": [
+    {
+      "governorate": "دمشق",
+      "buy": 12100,
+      "sell": 12125,
+      "note": "",
+      "updated": "2025-11-26T09:55:20.441Z"
+    }
+  ],
+  "fees": [
+    {
+      "place": "دمشق",
+      "amount": 10000,
+      "limit": "1000000",
+      "note": "",
+      "updated": "2025-11-26T09:55:41.476Z"
+    }
+  ],
+  "currencies": {
+    "usd": {
+      "code": "usd",
+      "name": "دولار أمريكي (USD)",
+      "value": 12125,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "eur": {
+      "code": "eur",
+      "name": "يورو (EUR)",
+      "value": 14000,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "jod": {
+      "code": "jod",
+      "name": "دينار أردني (JOD)",
+      "value": 38800,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "sar": {
+      "code": "sar",
+      "name": "ريال سعودي (SAR)",
+      "value": 46067,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "qar": {
+      "code": "qar",
+      "name": "ريال قطري (QAR)",
+      "value": 46050,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "aed": {
+      "code": "aed",
+      "name": "درهم إماراتي (AED)",
+      "value": 44500,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "try": {
+      "code": "try",
+      "name": "ليرة تركية (TRY)",
+      "value": 289,
+      "updated": "2025-11-26T09:57:20.631Z"
+    },
+    "gbp": {
+      "code": "gbp",
+      "name": "باوند بريطاني (GBP)",
+      "value": 15762,
+      "updated": "2025-11-26T09:57:20.631Z"
+    }
+  }
+}
